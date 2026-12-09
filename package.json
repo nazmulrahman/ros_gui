@@ -1,0 +1,29 @@
+{
+  "name": "ros2-studio",
+  "version": "0.1.0",
+  "private": true,
+  "main": "apps/desktop/electron/main.cjs",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build apps/desktop",
+    "start": "npm run build && electron .",
+    "test:desktop": "npm run build && node --test tests/desktop/*.test.cjs",
+    "test:backend": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/backend"
+  },
+  "dependencies": {
+    "dockview-react": "8.11.1",
+    "lucide-react": "0.552.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "45.6.2",
+    "playwright-core": "1.65.2",
+    "typescript": "~5.9.3",
+    "vite": "7.3.8"
+  }
+}

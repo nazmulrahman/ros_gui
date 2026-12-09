@@ -1,0 +1,11 @@
+# Security and operational boundaries
+
+Phase 1 inspects the inherited local process environment. Startup and refresh read a fixed set of fields, resolve executable paths, and import the ROS Python binding in a short-lived interpreter. Environment inspection does not initialize DDS. An explicit graph capture starts a temporary observer on the inherited domain, reads discovery metadata, then destroys the node and context. It creates no application topic publisher or subscription. An overlay can contain executable Python code. Start Studio with an interpreter and sourced overlays you trust.
+
+- The desktop loads bundled assets from an allowlisted custom origin. Web preferences enable renderer sandboxing and context isolation, with Node integration disabled. New windows, page-requested navigation and permission requests are denied. The content security policy restricts scripts to the app origin and disallows renderer network connections.
+- Main validates the sending window, main frame and document URL for both named IPC operations. The backend uses a unique mode-0700 parent directory for its Unix socket, with no TCP listener. The local OS account is the trust boundary. Local software running as the same user can access that user's files and processes.
+- The environment view shows only the named research and development fields in API_REFERENCE.md. Paths may identify a user or workspace. Output stays in the current session. UI preferences and layout are stored locally.
+- Future writes require a scoped workspace or managed process, command or diff preview, approval appropriate to the operation, cancellation and audit history. Confirm destructive actions. Scope remote credentials to approved hosts. Physical control requires explicit control mode, motion limits, a dead-man mechanism, timeouts, disconnect behavior and an independent physical stop. Validate those paths in an authorized isolated setting.
+- Review Electron, Chromium, Python and npm dependencies before packaging. The current source installation is a development build. Test credential handling, remote authentication, playback isolation and control gating when those features exist.
+
+The desktop boundary follows the [Electron security guide](https://www.electronjs.org/docs/latest/tutorial/security).
