@@ -642,3 +642,18 @@ select {
   color: var(--accent);
   text-decoration: underline;
 }
+
+.map-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; font-size:12px; color:var(--muted); }
+.graph-viewport { overflow:auto; max-height:60vh; min-height:140px; border:1px solid var(--line); border-radius:4px; background:var(--side); }
+.graph-viewport svg { display:block; }
+.graph-viewport text { font:12px var(--mono); fill:var(--ink); }
+.document details { margin-top:12px; }
+
+.package-manager fieldset { border:0; padding:0; margin:12px 0; display:grid; gap:8px; justify-items:start; }
+.package-manager label { display:flex; align-items:center; gap:10px; }
+.package-manager input { background:var(--bg); border:1px solid var(--line); padding:4px 8px; border-radius:4px; }
+.package-results { width:100%; max-height:240px; overflow:auto; border-block:1px solid var(--line); }
+.package-results button { display:block; width:100%; text-align:left; padding:4px 8px; font:12px var(--mono); }
+.package-results button[aria-pressed=true] { background:var(--tint); color:var(--accent); }
+.package-manager section { min-width:0; max-width:100%; }
+.package-manager pre { max-height:180px; overflow:auto; white-space:pre-wrap; }

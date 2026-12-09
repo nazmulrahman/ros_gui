@@ -1,6 +1,6 @@
 # ROS 2 Studio
 
-ROS 2 Studio is a local-first desktop IDE for learning, developing, and inspecting ROS 2 systems. The first working slice opens a dockable workbench, inspects the actual environment inherited by its Python backend, and provides an offline introduction to nodes and topics. The [master specification](PRODUCT_SPECIFICATION.md) defines the full product.
+ROS 2 Studio is a local-first desktop IDE for learning, developing, and inspecting ROS 2 systems. The dockable workbench includes local environment inspection, ROS graph snapshots, an offline field guide, and a searchable APT package manager for this computer or an SSH device. The [master specification](PRODUCT_SPECIFICATION.md) defines the full product.
 
 ## Run from source on Linux
 

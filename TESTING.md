@@ -40,3 +40,9 @@ The script binds only the backend, its tests and the wheelhouse read-only. It ru
 No Phase 1 check requires a ROS graph. In Phase 2 use isolated real demo nodes in a dedicated domain, then test custom interfaces, multiple endpoints, incompatible QoS, namespace collisions, cancellation and disconnect. Keep graph results distinct from mock data, high-rate benchmarks and authorized physical tests. See IMPLEMENTATION_STATUS.md for actual runs.
 
 The Jazzy container now also exercises Phase 2 using real namespaced publisher and subscription endpoints in a network-isolated DDS domain. The desktop suite checks the graph document end to end using a local Humble installation and a dedicated localhost domain. The graph integration fixture runs only when STUDIO_ISOLATED_GRAPH_TEST=1.
+
+## Package manager
+
+Run `npm run test:desktop` for real local catalog search, APT simulation and Electron cancellation, along with target validation and changed-plan tests. Run `scripts/test-package-install.sh` using Node 22 on x86-64 Linux with the local ros:jazzy image to verify a complete installation from a temporary fixture repository.
+
+For the real SSH variant, set STUDIO_SSH_DEBS to a directory containing the Ubuntu 24.04 openssh-server .deb and its missing dependencies for that image (obtain with apt-get --download-only --no-install-recommends inside a matching image). The script starts a temporary SSH server with an ephemeral identity and pinned host key inside the network-isolated container, declares Humble on the client, and verifies the Jazzy target and dependency installation through SSH.

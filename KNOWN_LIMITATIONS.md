@@ -7,3 +7,5 @@
 - Preferences and one layout are local to a desktop profile. Session output is bounded and ephemeral. Remote transport, cross-session history, credential storage and settings import/export remain planned.
 - The development build uses the host Python and an Electron binary. Python dependency ranges allow compatible versions across the two tested interpreters. The JS lockfile pins the npm tree. Packaging, offline install media and native uninstall integration are release work.
 - The initial JS bundle is about 684 kB minified (181 kB gzip). Vite reports its 500 kB chunk advisory. Cold-start and sustained-load performance budgets in REQUIREMENTS.md still require profiling.
+
+Package administration uses existing APT lists on Linux. Local authorization requires pkexec and a graphical PolicyKit agent. The SSH flow uses preconfigured host trust, noninteractive login and noninteractive sudo permission for APT. Credential enrollment, interactive remote sudo prompts, repository configuration and package-index refresh are outside this increment.

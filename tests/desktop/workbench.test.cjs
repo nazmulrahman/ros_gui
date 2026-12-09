@@ -59,7 +59,7 @@ test('local desktop, provenance, layout, preferences, offline guide and keyboard
   await visible(page.getByText('Received 14 environment checks.'));
   assert.equal(await page.locator('tbody tr').count(), 14);
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined');
-  assert.deepEqual(await page.evaluate(() => Object.keys(window.studio)), ['graph', 'inspect']);
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.studio)), ['packages', 'graph', 'inspect']);
   const prefs = await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(),
   );
@@ -251,9 +251,56 @@ test('unsourced subprocess retains host observations while ROS overrides are uns
   await page.getByRole('dialog').waitFor({ state: 'detached' });
 });
 
-test('capture a graph through the desktop IPC and API', async t => {
-  const {page} = await session(t, {ROS_LOCALHOST_ONLY:'1', ROS_DOMAIN_ID:'78'});
+test('draw observed publisher and subscriber edges through the desktop API', async t => {
+  const env = {ROS_LOCALHOST_ONLY:'1', ROS_DOMAIN_ID:'78'};
+  const fixture = require('node:child_process').spawn(process.env.ROS_STUDIO_PYTHON || 'python3', ['-u','-c', [
+    'import rclpy, sys',
+    'from std_msgs.msg import String',
+    'rclpy.init()',
+    'a = rclpy.create_node("source", namespace="/map_test")',
+    'b = rclpy.create_node("sink", namespace="/map_test")',
+    'a.create_publisher(String, "events", 5)',
+    'b.create_subscription(String, "events", lambda msg: None, 5)',
+    'print("ready")',
+    'sys.stdin.readline()',
+    'a.destroy_node(); b.destroy_node(); rclpy.shutdown()',
+  ].join('\n')], { env:{...process.env,...env}, stdio:['pipe','pipe','inherit'] });
+  t.after(() => fixture.stdin.end());
+  const lines = require('node:readline').createInterface({input:fixture.stdout});
+  let ready = false;
+  for await (const line of lines) { if (line === 'ready') { ready=true; break; } }
+  assert.ok(ready);
+  const {page} = await session(t, env);
   await button(page,'ROS graph').click();
   await button(page,'Capture snapshot').click();
-  await visible(page.getByText(/Domain 78 ·/));
+  await visible(page.getByRole('img', {name:'ROS node and topic connections'}));
+  for (const [from,to] of [['source','events'],['events','sink']]) {
+    const edge = page.locator(`polyline[data-from="/map_test/${from}"][data-to="/map_test/${to}"]`);
+    assert.match(await edge.getAttribute('marker-end'), /url/);
+  }
+  const canvas = page.locator('.graph-viewport svg');
+  const width = Number(await canvas.getAttribute('width'));
+  if (process.env.STUDIO_GRAPH_SCREENSHOT) await canvas.screenshot({ path: process.env.STUDIO_GRAPH_SCREENSHOT });
+  await page.getByLabel('Zoom').selectOption('2');
+  assert.equal(Number(await canvas.getAttribute('width')), width*2);
+  await page.getByText('Endpoint details',{exact:true}).click();
+  await visible(heading(page,'Topic endpoints'));
+});
+
+test('package search and installation preview through Electron',async t=>{
+  const {app,page}=await session(t);
+  await button(page,'Package manager').click();
+  const catalog=page.getByLabel('Package catalog');
+  await catalog.selectOption('@system');
+  await page.getByLabel('Search packages').fill('bash');
+  await button(page,'bash').click();
+  await visible(heading(page,'Install preview'));
+  await visible(page.getByText('/usr/bin/pkexec /usr/bin/apt-get --no-remove --assume-yes install bash',{exact:true}));
+  await app.evaluate(({dialog})=>{dialog.showMessageBox=async()=>({response:0});});
+  await button(page,'Install bash').click();
+  await visible(page.getByText('Installation cancelled.'));
+  await page.getByLabel('Installation target').selectOption('ssh');
+  await page.getByLabel('SSH host').fill('-invalid');
+  await button(page,'Connect to device').click();
+  await visible(page.getByRole('alert'));
 });

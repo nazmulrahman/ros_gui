@@ -36,3 +36,13 @@ The ROS graph document now captures namespaced nodes and topic endpoints on dema
 Six backend tests passed on isolated Jazzy, including a real namespaced publisher and subscriber and a second capture after both disappeared. Six desktop/transport tests passed on the Humble host, including a capture through the normal Electron UI. No hardware was involved.
 
 Next implement selectable node/topic relationships and custom interface definition lookup. Dynamic graph updates, services, actions, parameter inspection and the remaining Phase 2 modules are open. The native Jazzy and clean no-ROS desktop matrix from Phase 1 remains open.
+
+The graph now draws a directed connection map for each captured snapshot with zoom and scroll. The Humble Electron run of `npm run test:desktop` passed all six tests, including a real namespaced publisher → topic → subscriber chain checked in the rendered SVG, zoom and endpoint details. Continuous discovery remains open.
+
+## Package manager
+
+Local and SSH targets now expose searchable ROS and system APT catalogs. Search updates as the user types; selecting a result runs an APT simulation on that target. A target-bound preview, native confirmation and installed-version check accompany each installation.
+
+- `npm run test:desktop` passed 10 desktop/transport/package tests on Ubuntu 22.04 with Humble. This covered real local suggestions, simulation, cancellation, failure handling and the existing workbench.
+- `scripts/test-package-install.sh` installed and verified a fixture package and its dependency in a disposable Ubuntu 24.04/Jazzy container. The local test used the container's existing root privilege. The workstation PolicyKit authentication prompt was not exercised with a privileged install.
+- The same script with STUDIO_SSH_DEBS ran the production SSH transport against a disposable SSH server on loopback. The client process declared Humble, detected Jazzy on the SSH target, and successfully installed and verified the Jazzy package there.

@@ -13,6 +13,7 @@
     "test:backend": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q tests/backend"
   },
   "dependencies": {
+    "@dagrejs/dagre": "2.0.4",
     "dockview-react": "8.11.1",
     "lucide-react": "0.552.0",
     "react": "^19.2.0",

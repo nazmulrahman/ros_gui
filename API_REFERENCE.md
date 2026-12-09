@@ -23,3 +23,7 @@ A partial environment is a successful result with per-check availability. Transp
 ## GET /api/v1/graph
 
 The named preload operation is `window.studio.graph()`. Each request uses a fresh backend-owned observer process with a four-second timeout, including a 1.25-second discovery window. The response contains observed_at, domain_id, fully qualified nodes and topic endpoints. Each endpoint identifies its node, topic, interface, role, reliability and durability. Multiple entries may share names. HTTP 429 indicates another capture is active, 503 indicates ROS initialization or inspection failed, and 504 indicates timeout. Discovery is asynchronous and a snapshot may be partial.
+
+## Desktop package administration
+
+The named preload operations are packages.catalog(host, distro?), packages.preview(host, distro, name) and packages.install(previewId). An empty host selects this computer. Catalogs return host, detected distro, selectable distros and package names. The system catalog uses the reserved selector @system. A preview returns a short-lived ID, simulated APT output and the command for review. Installation requires a native confirmation and returns verified status. This capability lives in Electron main and shares the main-frame origin check.

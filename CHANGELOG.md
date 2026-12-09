@@ -9,3 +9,7 @@
 ## Phase 2 · Graph discovery
 
 Added explicit, timestamped graph snapshots with node namespaces, endpoint direction, interface names and endpoint QoS. Verified discovery and disappearance on isolated Jazzy and exercised desktop capture on Humble.
+
+Graph snapshots now open as directed node/topic diagrams with zoom and scroll. Detailed endpoint records remain available below the diagram.
+
+Added an APT package manager with incremental package suggestions, target-aware ROS and system catalogs, dependency previews, native install confirmation, and local or SSH execution.

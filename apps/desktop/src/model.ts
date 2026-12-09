@@ -16,18 +16,47 @@ export interface Inventory {
   checks: Check[];
 }
 export interface GraphSnapshot {
-  observed_at: string; domain_id: number; nodes: string[];
-  endpoints: { node: string; topic: string; interface: string; role: 'publisher' | 'subscription'; reliability: string; durability: string }[];
+  observed_at: string;
+  domain_id: number;
+  nodes: string[];
+  endpoints: {
+    node: string;
+    topic: string;
+    interface: string;
+    role: 'publisher' | 'subscription';
+    reliability: string;
+    durability: string;
+  }[];
+}
+export interface Catalog {
+  host: string;
+  distro: string;
+  distros: string[];
+  names: string[];
+}
+export interface InstallPreview {
+  id: string;
+  output: string;
+  command: string;
 }
 declare global {
   interface Window {
-    studio?: { graph(): Promise<GraphSnapshot>; inspect(): Promise<Inventory> };
+    studio?: {
+      packages: {
+        catalog(host: string, distro?: string): Promise<Catalog>;
+        preview(host: string, distro: string, name: string): Promise<InstallPreview>;
+        install(id: string): Promise<string>;
+      };
+      graph(): Promise<GraphSnapshot>;
+      inspect(): Promise<Inventory>;
+    };
   }
 }
 
 export const titles = {
   environment: 'Environment',
   graph: 'ROS graph',
+  packages: 'Package manager',
   inspector: 'Inspector',
   output: 'Output',
   guide: 'Field guide',

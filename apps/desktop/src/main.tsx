@@ -1,3 +1,4 @@
+import { PackagePanel } from './packages';
 import { GraphPanel } from './graph';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -10,6 +11,7 @@ import {
   themeLight,
 } from 'dockview-react';
 import {
+  Package,
   BookOpen,
   ChevronDown,
   ChevronRight,
@@ -55,6 +57,7 @@ import {
 } from './model';
 
 const panels = {
+  packages: PackagePanel,
   graph: GraphPanel,
   environment: EnvironmentPanel,
   inspector: InspectorPanel,
@@ -63,6 +66,7 @@ const panels = {
   settings: SettingsPanel,
 };
 const icons = {
+  packages: Package,
   graph: ListTree,
   environment: Cpu,
   guide: BookOpen,
@@ -97,7 +101,7 @@ function addView(api: DockviewApi, id: View) {
     return;
   }
   const anchor =
-    ['environment', 'graph', 'guide', 'settings'].map((key) => api.getPanel(key)).find(Boolean) ?? api.activePanel;
+    ['environment', 'packages', 'graph', 'guide', 'settings'].map((key) => api.getPanel(key)).find(Boolean) ?? api.activePanel;
   const direction = id === 'output' ? 'below' : id === 'inspector' ? 'right' : 'within';
   api.addPanel({
     id,
@@ -296,13 +300,13 @@ function Workbench() {
   const ready = useCallback(({ api: dock }: DockviewReadyEvent) => {
     api.current = dock;
     dock.onDidActivePanelChange(({ panel }) => {
-      if (panel && ['environment', 'graph', 'guide', 'settings'].includes(panel.id)) setDocument(panel.id as View);
+      if (panel && ['environment', 'packages', 'graph', 'guide', 'settings'].includes(panel.id)) setDocument(panel.id as View);
     });
     dock.onDidRemovePanel(({ id }) => {
       setDocument((current) =>
         current !== id
           ? current
-          : ((['environment', 'graph', 'guide', 'settings'] as View[]).find(
+          : ((['environment', 'packages', 'graph', 'guide', 'settings'] as View[]).find(
               (key) => key !== id && dock.getPanel(key),
             ) ?? null),
       );
@@ -470,6 +474,7 @@ function Workbench() {
               </div>
               <div className="side-section">
                 <small>ROS TOOLS</small>
+                {row('Package manager', Package, () => open('packages'), document === 'packages')}
                 {row('ROS graph', ListTree, () => open('graph'), document === 'graph')}
                 <small>RESOURCES</small>
                 {prefs.experience !== 'advanced' &&
@@ -491,7 +496,7 @@ function Workbench() {
         <footer>
           <span className="status-icon">
             <ShieldCheck size={13} />
-            Read-only
+            ROS read-only
           </span>
           <span className="divider" />
           <Circle size={8} className={inventory ? 'live-dot' : ''} />

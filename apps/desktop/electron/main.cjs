@@ -1,4 +1,6 @@
-const { app, BrowserWindow, ipcMain, Menu, protocol, session } = require('electron');
+const { PackageManager } = require('./packages.cjs');
+const packages = new PackageManager();
+const { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session } = require('electron');
 const path = require('node:path');
 const { readFile } = require('node:fs/promises');
 const { LocalBackend } = require('./backend.cjs');
@@ -28,18 +30,44 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionCheckHandler(() => false);
   Menu.setApplicationMenu(null);
   backend = new LocalBackend(app.getAppPath());
-  for (const [channel, inspect] of [['environment:inspect', () => backend.inspect()], ['graph:snapshot', () => backend.inspectOnce('/api/v1/graph')]]) {
-    ipcMain.handle(channel, async (event) => {
-    const frame = event.senderFrame;
-    if (
-      !window ||
-      event.sender !== window.webContents ||
-      !frame ||
-      frame !== window.webContents.mainFrame ||
-      frame.url !== entry
-    )
-      throw new Error('Unknown workbench frame.');
-    return inspect();
+  for (const [channel, inspect] of [
+    ['packages:catalog', (host, distro) => packages.catalog(host, distro)],
+    ['packages:preview', (host, distro, name) => packages.preview(host, distro, name)],
+    [
+      'packages:install',
+      (id) =>
+        packages.install(id, async (plan) => {
+          const answer = await dialog.showMessageBox(window, {
+            type: 'question',
+            buttons: ['Cancel', 'Install'],
+            defaultId: 0,
+            cancelId: 0,
+            message: 'Install ' + plan.name + '?',
+            detail:
+              'Target: ' +
+              (plan.host || 'This computer') +
+              '\nCatalog: ' +
+              (plan.distro === '@system' ? 'System packages' : 'ROS ' + plan.distro) +
+              '\n' +
+              packages.command(plan).join(' '),
+          });
+          return answer.response === 1;
+        }),
+    ],
+    ['environment:inspect', () => backend.inspect()],
+    ['graph:snapshot', () => backend.inspectOnce('/api/v1/graph')],
+  ]) {
+    ipcMain.handle(channel, async (event, ...args) => {
+      const frame = event.senderFrame;
+      if (
+        !window ||
+        event.sender !== window.webContents ||
+        !frame ||
+        frame !== window.webContents.mainFrame ||
+        frame.url !== entry
+      )
+        throw new Error('Unknown workbench frame.');
+      return inspect(...args);
     });
   }
   window = new BrowserWindow({
@@ -56,6 +84,12 @@ app.whenReady().then(async () => {
       nodeIntegration: false,
       preload: path.join(__dirname, 'preload.cjs'),
     },
+  });
+  window.on('close', (event) => {
+    if (packages.busy) {
+      event.preventDefault();
+      dialog.showErrorBox('Package manager', 'Wait for the installation to finish before closing Studio.');
+    }
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
