@@ -1,5 +1,5 @@
 import dagre from '@dagrejs/dagre';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { GraphSnapshot } from './model';
 
 function arrange(snapshot: GraphSnapshot) {
@@ -23,17 +23,42 @@ function arrange(snapshot: GraphSnapshot) {
   return graph;
 }
 
-export function Connections({ snapshot }: { snapshot: GraphSnapshot }) {
+export function Connections({ snapshot, onSelect }: { snapshot: GraphSnapshot; onSelect: (kind: 'node' | 'topic', name: string, type: string) => void }) {
   const graph = useMemo(() => arrange(snapshot), [snapshot]);
   const [zoom, setZoom] = useState(1);
   const arrow = useId();
+  const drag = useRef<{pointer: number; x: number; y: number; left: number; top: number} | null>(null);
+  const [dragging, setDragging] = useState(false);
   if (!graph.nodeCount()) return <p>No other nodes or topic endpoints observed.</p>;
   return <section aria-label="Connection map">
     <div className="map-tools"><span>Nodes (ovals) → topics (boxes) → subscribers</span>
       <label>Zoom <select value={zoom} onChange={e => setZoom(Number(e.target.value))}>
         {[0.5, 0.75, 1, 1.5, 2].map(v => <option key={v} value={v}>{v * 100}%</option>)}
       </select></label></div>
-    <div className="graph-viewport" tabIndex={0} aria-label="Scrollable graph">
+    <div className="graph-viewport" tabIndex={0} aria-label="Scrollable graph"
+      data-dragging={dragging}
+      onPointerDown={event => {
+        if (event.button !== 0 || (event.target as Element).closest('[role="button"]')) return;
+        const viewport = event.currentTarget;
+        drag.current = {pointer: event.pointerId, x: event.clientX, y: event.clientY,
+          left: viewport.scrollLeft, top: viewport.scrollTop};
+        viewport.setPointerCapture(event.pointerId);
+        setDragging(true);
+      }}
+      onPointerMove={event => {
+        const start = drag.current;
+        if (!start || start.pointer !== event.pointerId) return;
+        event.currentTarget.scrollLeft = start.left - (event.clientX - start.x);
+        event.currentTarget.scrollTop = start.top - (event.clientY - start.y);
+      }}
+      onPointerUp={event => {
+        if (drag.current?.pointer !== event.pointerId) return;
+        drag.current = null;
+        setDragging(false);
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      }}
+      onLostPointerCapture={() => { drag.current = null; setDragging(false); }}
+      onPointerCancel={() => { drag.current = null; setDragging(false); }}>
       <svg role="img" aria-label="ROS node and topic connections" width={graph.graph().width * zoom}
         height={graph.graph().height * zoom} viewBox={`0 0 ${graph.graph().width} ${graph.graph().height}`}>
         <defs><marker id={arrow} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
@@ -55,7 +80,7 @@ export function Connections({ snapshot }: { snapshot: GraphSnapshot }) {
         })}
         {graph.nodes().map(id => {
           const n = graph.node(id);
-          return <g key={id} transform={`translate(${n.x} ${n.y})`}>
+          return <g key={id} role="button" tabIndex={0} aria-label={n.kind + " " + n.name + (n.type ? " " + n.type : "")} onClick={() => onSelect(n.kind, n.name, n.type)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(n.kind, n.name, n.type); } }} transform={`translate(${n.x} ${n.y})`}>
             <title>{n.kind} {n.name}{n.type && ' · ' + n.type}</title>
             {n.kind === 'node' ? <ellipse rx={n.width/2} ry={n.height/2} fill="var(--tint)" stroke="var(--accent)"/>
               : <rect x={-n.width/2} y={-n.height/2} width={n.width} height={n.height} rx="3" fill="var(--bg)" stroke="var(--muted)"/>}

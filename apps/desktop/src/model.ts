@@ -18,6 +18,8 @@ export interface Inventory {
 export interface GraphSnapshot {
   observed_at: string;
   domain_id: number;
+  warnings: string[];
+  services?: {name: string; interfaces: string[]; servers: string[]}[];
   nodes: string[];
   endpoints: {
     node: string;
@@ -33,21 +35,38 @@ export interface Catalog {
   distro: string;
   distros: string[];
   names: string[];
+  installed: string[];
 }
-export interface InstallPreview {
-  id: string;
-  output: string;
-  command: string;
+export interface PackageDetails {name:string; prefix:string; executables:string[]; launches:string[]; parameters:string[]}
+export interface WorkspaceState {
+  root: string | null; packages: string[]; log: string; status: string; sourced?: boolean;
 }
 declare global {
   interface Window {
     studio?: {
-      packages: {
-        catalog(host: string, distro?: string): Promise<Catalog>;
-        preview(host: string, distro: string, name: string): Promise<InstallPreview>;
-        install(id: string): Promise<string>;
+      workspace: {
+        choose(create:boolean): Promise<WorkspaceState | {parent:string} | null>;
+        create(parent:string,name:string): Promise<WorkspaceState>;
+        state(): Promise<WorkspaceState>;
+        generate(name:string,email:string,maintainer:string,buildType: string,nodeName:string): Promise<WorkspaceState>;
+        createNode(packageName:string,nodeName:string): Promise<WorkspaceState>;
+        source(): Promise<WorkspaceState>;
+        inspectPackage(name:string): Promise<PackageDetails>;
+        readParameters(name:string,filename:string): Promise<string>;
+        inspectLaunch(name:string,target:string): Promise<WorkspaceState>;
+        startPackage(name:string,kind:string,target:string,args:string[],params:string): Promise<WorkspaceState>;
+        build(): Promise<WorkspaceState>;
+        cancel(): Promise<void>;
       };
-      graph(): Promise<GraphSnapshot>;
+      packages: {
+        log(): Promise<{text: string; busy: boolean}>;
+      onOutput(callback: (event: {chunk: string; done: boolean}) => void): () => void;
+      catalog(host: string, distro?: string): Promise<Catalog>;
+        install(host: string, distro: string, name: string): Promise<string>;
+      };
+      serviceTemplate(name: string, type: string): Promise<{request?: Record<string, unknown>; error?: string}>;
+      callService(name: string, type: string, request: Record<string, unknown>): Promise<{response?: unknown; error?: string; cancelled?: boolean}>;
+      interfaces(): Promise<{interfaces: string[]}>; interface(name: string): Promise<{name: string; definition: string | null; error: string | null}>; graph(): Promise<GraphSnapshot>;
       inspect(): Promise<Inventory>;
     };
   }
@@ -55,7 +74,9 @@ declare global {
 
 export const titles = {
   environment: 'Environment',
+  workspace: 'Workspace',
   graph: 'ROS graph',
+  interfaces: 'Interface explorer',
   packages: 'Package manager',
   inspector: 'Inspector',
   output: 'Output',

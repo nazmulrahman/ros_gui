@@ -45,7 +45,11 @@ class LocalBackend {
           else chunks.push(chunk);
         });
         res.on('end', () => {
-          if (res.statusCode !== 200) return reject(new Error(resource === '/api/v1/graph' ? 'Graph unavailable (HTTP ' + res.statusCode + '). Check the ROS setup and retry.' : 'Local environment inspection failed.'));
+          if (res.statusCode !== 200) {
+            let detail;
+            try { detail = JSON.parse(Buffer.concat(chunks).toString()).detail; } catch {}
+            return reject(new Error(typeof detail === 'string' ? detail : 'Backend request failed (HTTP ' + res.statusCode + ').'));
+          }
           try {
             resolve(JSON.parse(Buffer.concat(chunks).toString()));
           } catch {
@@ -53,7 +57,7 @@ class LocalBackend {
           }
         });
       });
-      req.setTimeout(5000, () => req.destroy(new Error('Environment inspection timed out.')));
+      req.setTimeout(10000, () => req.destroy(new Error('Environment inspection timed out.')));
       req.on('error', reject);
     });
   }

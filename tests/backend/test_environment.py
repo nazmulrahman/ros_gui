@@ -24,7 +24,7 @@ def test_real_host_and_typed_api():
             result = await client.get("/api/v1/environment")
             assert result.status_code == 200
             schema = (await client.get("/openapi.json")).json()
-            assert set(schema["paths"]) == {"/api/v1/environment", "/api/v1/graph"}
+            assert set(schema["paths"]) == {"/api/v1/environment", "/api/v1/graph", "/api/v1/interface", "/api/v1/interfaces"}
             assert (await client.post("/api/v1/environment")).status_code == 405
             return result.json()
 

@@ -48,18 +48,31 @@ const {PackageManager} = require("/test/packages.cjs");
   const remote = require("node:fs").existsSync("/ssh-debs");
   const target = remote ? "studio-device" : "";
   if (remote) process.env.ROS_DISTRO = "humble";
-  const manager = remote ? new PackageManager() : new PackageManager(async (_, argv) => {
+  const manager = remote ? new PackageManager() : new PackageManager(async (_, argv, install, notify) => {
     // The isolated container already runs as root. Exercise real APT and dpkg.
     const [bin,...args] = argv[0] === "/usr/bin/pkexec" ? argv.slice(1) : argv;
-    return execFileSync(bin,args,{encoding:"utf8"});
+    if (!install) return execFileSync(bin,args,{encoding:"utf8"});
+    return new Promise((resolve,reject) => {
+      const child = require("node:child_process").spawn(bin,args);
+      let output = "";
+      for (const stream of [child.stdout,child.stderr]) stream.on("data", chunk => {
+        output += chunk.toString();
+        notify(chunk.toString());
+      });
+      child.on("error",reject);
+      child.on("close",code => code === 0 ? resolve(output) : reject(new Error("APT exit " + code)));
+    });
   });
   const catalog = await manager.catalog(target);
   const name = "ros-jazzy-studio-install-test";
   assert.equal(catalog.distro,"jazzy");
   assert.ok(catalog.names.includes(name));
-  const plan = await manager.preview(target,catalog.distro,name);
-  assert.match(plan.output,/Inst studio-test-dependency/);
-  assert.match(await manager.install(plan.id,async()=>true), /1.0 installed/);
+  assert.ok(!catalog.installed.includes(name));
+  let logs = "";
+  assert.match(await manager.install(target,catalog.distro,name,chunk => {logs += chunk;}), /1.0 installed/);
+  assert.ok((await manager.catalog(target,catalog.distro)).installed.includes(name));
+  assert.match(logs, /Setting up ros-jazzy-studio-install-test/);
+  assert.match(logs, /1.0 installed/);
   assert.equal(execFileSync("dpkg-query",["-W","-f=\u0024{Status}","studio-test-dependency"],{encoding:"utf8"}),"install ok installed");
   console.log("Verified installation of package and dependency on",target || "local container");
 })().catch(error=>{ console.error(error); process.exitCode=1; });

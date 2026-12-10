@@ -13,3 +13,25 @@ Added explicit, timestamped graph snapshots with node namespaces, endpoint direc
 Graph snapshots now open as directed node/topic diagrams with zoom and scroll. Detailed endpoint records remain available below the diagram.
 
 Added an APT package manager with incremental package suggestions, target-aware ROS and system catalogs, dependency previews, native install confirmation, and local or SSH execution.
+
+Added selectable graph elements, endpoint inspection and sourced ROS interface definition lookup.
+
+Graph capture now reports partial results when ROS node enumeration fails. Added a searchable interface explorer for installed messages, services and actions.
+
+Package selection now has a separate Install action. The package manager displays streaming installation output and verified success or failure.
+
+Package installation now starts from the first Install click, with APT output shown in the log. Search results identify installed packages using the selected target's dpkg database.
+
+Added optional live graph refresh, selection preservation, pause, and last-successful-snapshot feedback on discovery failure.
+
+Added drag-to-pan to the graph viewport.
+
+Added read-only service discovery and service definition lookup to graph snapshots.
+
+Added an interactive ROS service caller with generated request templates, explicit control and confirmation, bounded calls and visible responses.
+
+Started Phase 3 with local workspace creation/opening, Python and CMake package generation, and managed colcon builds with output and cancellation.
+
+Moved service calls and definitions next to the selected service. Added workspace sourcing, package inspection, Python node generation, managed node and launch execution, arguments and parameter-file selection.
+
+Reorganized workspace, graph, interface explorer and package manager into compact split panels, with dialogs for service calls, definitions, workspace creation and run settings.

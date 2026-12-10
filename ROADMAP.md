@@ -12,4 +12,4 @@
 | 7 | Optional provider-neutral AI, extensions, advanced node/launch/model builders | Test scoped context, preview, approval and extension boundaries |
 | 8 | Integration, stress, security and distribution | Reproducible install/uninstall, Linux desktop integration, packages, target compatibility and documented measurements |
 
-The next milestone is a reproducible Phase 1 acceptance run on Jazzy and a clean no-ROS host, followed by the first isolated Phase 2 graph snapshot. Keep real graph state separate from environment provenance as the workbench expands.
+Phase 3 has begun with local workspace creation, package generation and colcon builds. Phase 2 continues with on-demand and live graph snapshots, interface lookup and service calls. Action, parameter and remote session workflows remain. The Phase 1 native Jazzy and clean no-ROS desktop acceptance runs also remain open.

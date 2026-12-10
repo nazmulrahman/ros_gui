@@ -26,4 +26,14 @@ The named preload operation is `window.studio.graph()`. Each request uses a fres
 
 ## Desktop package administration
 
-The named preload operations are packages.catalog(host, distro?), packages.preview(host, distro, name) and packages.install(previewId). An empty host selects this computer. Catalogs return host, detected distro, selectable distros and package names. The system catalog uses the reserved selector @system. A preview returns a short-lived ID, simulated APT output and the command for review. Installation requires a native confirmation and returns verified status. This capability lives in Electron main and shares the main-frame origin check.
+The preload exposes packages.catalog(host, distro?), packages.install(host, distro, name), packages.log() and packages.onOutput(callback). An empty host selects this computer. Catalogs return target, available package names and installed package names from dpkg. The @system selector lists non-ROS packages. Install validates the selected target and package, invokes APT, streams output and verifies the installed version.
+
+Graph snapshots include services, each with name, interfaces and observed server names. Server attribution comes from ROS per-node discovery and may be incomplete when node discovery reports a warning. The endpoint is read-only.
+
+The desktop preload provides serviceTemplate(name, type) and callService(name, type, request). The main process validates names and JSON, confirms the target and request, then runs a bounded ROS worker. The worker resolves the installed service interface, validates request fields and sends one asynchronous request. A timeout after dispatch reports an unknown outcome.
+
+The desktop workspace capability exposes a native directory chooser, create/open, state, package generation, build and cancellation through named IPC operations. The main process owns the selected workspace path and permits one managed process at a time. State contains the current path, directly contained packages, a bounded output log and operation status. Package generation uses `ros2 pkg create` with the requested ament build type and Apache-2.0 license. Build invokes `colcon build --symlink-install --event-handlers console_direct+` in the selected workspace.
+
+Workspace IPC also provides source(), inspectPackage(name), createNode(packageName, nodeName), inspectLaunch(name, path), and startPackage(name, kind, target, args, parameterFile). Sourcing captures a child shell environment for workspace-managed commands. Package inspection reports the resolved prefix, executables, and source launch/YAML files. Execution uses argument arrays and the existing managed process group. A build invalidates the captured overlay until it is sourced again.
+
+Workspace readParameters(name, filename) reads a selected package's discovered YAML file with a 256 KB limit. Launch argument inspection invokes the ROS launch CLI against the selected source launch file. Workspace-managed run and launch commands use the captured overlay and a fixed argument array.

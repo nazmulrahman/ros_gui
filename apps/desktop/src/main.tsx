@@ -1,3 +1,5 @@
+import { WorkspacePanel } from './workspace';
+import { InterfacesPanel } from './interfaces';
 import { PackagePanel } from './packages';
 import { GraphPanel } from './graph';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,6 +13,7 @@ import {
   themeLight,
 } from 'dockview-react';
 import {
+  Braces,
   Package,
   BookOpen,
   ChevronDown,
@@ -57,6 +60,8 @@ import {
 } from './model';
 
 const panels = {
+  workspace: WorkspacePanel,
+  interfaces: InterfacesPanel,
   packages: PackagePanel,
   graph: GraphPanel,
   environment: EnvironmentPanel,
@@ -66,6 +71,8 @@ const panels = {
   settings: SettingsPanel,
 };
 const icons = {
+  workspace: FolderTree,
+  interfaces: Braces,
   packages: Package,
   graph: ListTree,
   environment: Cpu,
@@ -101,7 +108,7 @@ function addView(api: DockviewApi, id: View) {
     return;
   }
   const anchor =
-    ['environment', 'packages', 'graph', 'guide', 'settings'].map((key) => api.getPanel(key)).find(Boolean) ?? api.activePanel;
+    ['environment', 'workspace', 'interfaces', 'packages', 'graph', 'guide', 'settings'].map((key) => api.getPanel(key)).find(Boolean) ?? api.activePanel;
   const direction = id === 'output' ? 'below' : id === 'inspector' ? 'right' : 'within';
   api.addPanel({
     id,
@@ -300,13 +307,13 @@ function Workbench() {
   const ready = useCallback(({ api: dock }: DockviewReadyEvent) => {
     api.current = dock;
     dock.onDidActivePanelChange(({ panel }) => {
-      if (panel && ['environment', 'packages', 'graph', 'guide', 'settings'].includes(panel.id)) setDocument(panel.id as View);
+      if (panel && ['environment', 'workspace', 'interfaces', 'packages', 'graph', 'guide', 'settings'].includes(panel.id)) setDocument(panel.id as View);
     });
     dock.onDidRemovePanel(({ id }) => {
       setDocument((current) =>
         current !== id
           ? current
-          : ((['environment', 'packages', 'graph', 'guide', 'settings'] as View[]).find(
+          : ((['environment', 'workspace', 'interfaces', 'packages', 'graph', 'guide', 'settings'] as View[]).find(
               (key) => key !== id && dock.getPanel(key),
             ) ?? null),
       );
@@ -474,7 +481,9 @@ function Workbench() {
               </div>
               <div className="side-section">
                 <small>ROS TOOLS</small>
+                {row('Workspace', FolderTree, () => open('workspace'), document === 'workspace')}
                 {row('Package manager', Package, () => open('packages'), document === 'packages')}
+                {row('Interface explorer', Braces, () => open('interfaces'), document === 'interfaces')}
                 {row('ROS graph', ListTree, () => open('graph'), document === 'graph')}
                 <small>RESOURCES</small>
                 {prefs.experience !== 'advanced' &&

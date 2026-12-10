@@ -1,5 +1,4 @@
 const { spawn } = require('node:child_process');
-const { randomUUID } = require('node:crypto');
 
 const hostPattern = /^(?:[a-zA-Z0-9_][\w.-]*@)?[a-zA-Z0-9][a-zA-Z0-9.-]*$/;
 const distroPattern = /^[a-z][a-z0-9]*$/;
@@ -11,7 +10,7 @@ function quote(arg) {
   return "'" + arg.replaceAll("'", "'\\''") + "'";
 }
 
-function run(host, args, install = false) {
+function run(host, args, install = false, onOutput = () => {}) {
   const ssh = [
     '-T',
     '-o',
@@ -41,9 +40,11 @@ function run(host, args, install = false) {
         }, 20000);
     child.stdout.setEncoding('utf8').on('data', (data) => {
       stdout = (stdout + data).slice(-16_000_000);
+      if (install) onOutput(data);
     });
     child.stderr.setEncoding('utf8').on('data', (data) => {
       stderr = (stderr + data).slice(-8192);
+      if (install) onOutput(data);
     });
     child.on('error', (err) => {
       clearTimeout(timer);
@@ -62,72 +63,66 @@ function run(host, args, install = false) {
 class PackageManager {
   constructor(execute = run) {
     this.execute = execute;
-    this.plans = new Map();
     this.busy = false;
+    this.log = '';
   }
 
   async catalog(host = '', choice = '') {
     if (typeof host !== 'string' || host.length > 253 || (host && !hostPattern.test(host)))
       throw new Error('Enter a valid SSH host or user@host.');
-    const [active, ...installed] = (await this.execute(host, ['/bin/sh', '-c', probe])).split('\n');
-    const distros = [...new Set([active, ...installed].filter((d) => distroPattern.test(d)))];
+    const [active, ...installedDistros] = (await this.execute(host, ['/bin/sh', '-c', probe])).split('\n');
+    const distros = [...new Set([active, ...installedDistros].filter((d) => distroPattern.test(d)))];
     const system = '@system';
     const distro = choice || active || (distros.length === 1 ? distros[0] : distros.length ? '' : system);
     distros.push(system);
-    if (!distro) return { host, distros, distro: '', names: [] };
+    if (!distro) return { host, distros, distro: '', names: [], installed: [] };
     if (!distros.includes(distro)) throw new Error('Choose an installed distribution.');
     const prefix = distro === system ? '' : 'ros-' + distro + '-';
     const names = (await this.execute(host, ['/usr/bin/apt-cache', 'pkgnames', prefix]))
       .split('\n')
       .filter((n) => (prefix ? n.startsWith(prefix) : !n.startsWith('ros-')) && packagePattern.test(n))
       .sort();
-    return { host, distro, distros, names };
+    const status = await this.execute(host, ['/usr/bin/dpkg-query', '-W', '-f=${binary:Package}\t${db:Status-Status}\n']);
+    const installed = status.split('\n').map(line => line.split('\t'))
+      .filter(([, state]) => state === 'installed')
+      .map(([name]) => name.replace(/:[a-z0-9-]+$/, ''));
+    return { host, distro, distros, names, installed };
   }
 
-  async preview(host, distro, name) {
-    if (typeof name !== 'string' || !packagePattern.test(name)) throw new Error('Invalid package name.');
-    const catalog = await this.catalog(host, distro);
-    if (!catalog.names.includes(name)) throw new Error('Package is absent from this target catalog.');
-    const args = ['/usr/bin/apt-get', '--no-remove', '--assume-yes', 'install', name];
-    const output = await this.execute(host, [args[0], '-s', ...args.slice(1)]);
-    const id = randomUUID();
-    const plan = { id, host, distro, name, output, args, created: Date.now() };
-    for (const [key, p] of this.plans) if (Date.now() - p.created > 120000) this.plans.delete(key);
-    if (this.plans.size >= 32) this.plans.delete(this.plans.keys().next().value);
-    this.plans.set(id, plan);
-    return { id, output, command: this.command(plan).join(' ') };
+  command(host, name) {
+    return [...(host ? ['/usr/bin/sudo', '-n', '--'] : ['/usr/bin/pkexec']),
+      '/usr/bin/apt-get', '--no-remove', '--assume-yes', 'install', name];
   }
 
-  command(plan) {
-    return [...(plan.host ? ['/usr/bin/sudo', '-n', '--'] : ['/usr/bin/pkexec']), ...plan.args];
+  append(message, notify) {
+    this.log = (this.log + message).slice(-200000);
+    notify(message);
   }
 
-  async install(id, approve) {
+  async install(host, distro, name, notify = () => {}) {
     if (this.busy) throw new Error('Another installation is in progress.');
-    const plan = this.plans.get(id);
-    this.plans.delete(id);
-    if (!plan || Date.now() - plan.created > 120000) throw new Error('Preview the package again.');
+    if (typeof name !== 'string' || !packagePattern.test(name)) throw new Error('Invalid package name.');
     this.busy = true;
+    this.log = '';
+    const write = message => this.append(message, notify);
     try {
-      if (!(await approve(plan))) return 'Installation cancelled.';
-      const current = await this.execute(plan.host, [plan.args[0], '-s', ...plan.args.slice(1)]);
-      if (current !== plan.output) throw new Error('The APT plan changed. Preview again.');
-      await this.execute(plan.host, this.command(plan), true);
-      const status = await this.execute(plan.host, [
-        '/usr/bin/dpkg-query',
-        '-W',
-        '-f=${Status} ${Version}',
-        plan.name,
+      write('Checking package availability on ' + (host || 'this computer') + '…\n');
+      const catalog = await this.catalog(host, distro);
+      if (!catalog.names.includes(name)) throw new Error('Package is absent from this target catalog.');
+      write('Installing ' + name + ' on ' + (host || 'this computer') + '…\n');
+      await this.execute(host, this.command(host, name), true, write);
+      const status = await this.execute(host, [
+        '/usr/bin/dpkg-query', '-W', '-f=${Status} ${Version}', name,
       ]);
       if (!status.startsWith('install ok installed '))
         throw new Error('APT finished but installed status could not be verified.');
-      return (
-        plan.name +
-        ' · ' +
-        status.slice('install ok installed '.length) +
-        ' installed on ' +
-        (plan.host || 'this computer')
-      );
+      const message = name + ' · ' + status.slice('install ok installed '.length) +
+        ' installed on ' + (host || 'this computer');
+      write('\n' + message + '\n');
+      return message;
+    } catch (error) {
+      write('\nInstallation failed: ' + error.message + '\n');
+      throw error;
     } finally {
       this.busy = false;
     }
